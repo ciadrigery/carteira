@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Carteira Escolar EPC{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+        /* =============================================
+           DESIGN SYSTEM v2.3 — 8px Grid + Tipografia
+        ============================================= */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            /* Paleta principal */
+            --primary:       #6366f1;
+            --primary-dark:  #4f46e5;
+            --primary-light: #a5b4fc;
+            --secondary:     #3b82f6;
+            --success:       #10b981;
+            --warning:       #f59e0b;
+            --danger:        #ef4444;
+            --info:          #06b6d4;
+
+            /* Superfícies */
+            --bg:            #f0f2f5;
+            --surface:       #ffffff;
+            --surface-2:     #f8fafc;
+            --border:        rgba(0,0,0,0.07);
+            --border-strong: rgba(0,0,0,0.13);
+
+            /* Texto */
+            --text-primary:   #0f172a;
+            --text-secondary: #475569;
+            --text-muted:     #94a3b8;
+
+            /* Componentes */
+            --card-bg:       var(--surface);
+            --card-border:   1px solid var(--border);
+            --card-shadow:   0 1px 3px 0 rgb(0 0 0/0.1), 0 1px 2px -1px rgb(0 0 0/0.1);
+            --card-shadow-hover: 0 10px 25px -5px rgb(0 0 0/0.12), 0 4px 10px -3px rgb(0 0 0/0.08);
+            --card-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #3b82f6 100%);
+            --card-gradient-texto: white;
+
+            --navbar-bg:     rgba(255,255,255,0.92);
+            --navbar-border: 1px solid var(--border);
+            --navbar-texto:  var(--text-primary);
+
+            --btn-bg:        linear-gradient(135deg, #6366f1, #4f46e5);
+            --btn-texto:     white;
+            --btn-admin-bg:  linear-gradient(135deg, #8b5cf6, #7c3aed);
+
+            --input-bg:      var(--surface);
+            --input-texto:   var(--text-primary);
+            --input-border:  var(--border-strong);
+            --input-focus:   var(--primary);
+
+            --link-hover:    rgba(99,102,241,0.06);
+
+            /* Chat */
+            --chat-aluno:        #ede9fe;
+            --chat-prof:         #fef3c7;
+            --chat-admin:        #fee2e2;
+            --chat-funcionario:  #cffafe;
+            --chat-diretor:      #e0e7ff;
+
+            /* Sombras */
+            --shadow-xs: 0 1px 2px 0 rgb(0 0 0/0.05);
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0/0.1), 0 1px 2px -1px rgb(0 0 0/0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0/0.1), 0 2px 4px -2px rgb(0 0 0/0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0/0.1), 0 4px 6px -4px rgb(0 0 0/0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0/0.1), 0 8px 10px -6px rgb(0 0 0/0.1);
+            --glow:      0 0 0 3px rgba(99,102,241,0.18);
+
+            /* Raios */
+            --r-sm:  6px;
+            --r-md:  12px;
+            --r-lg:  16px;
+            --r-xl:  24px;
+            --r-2xl: 32px;
+            --r-full: 9999px;
+
+            /* Transições */
+            --ease:        cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-spring: cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            --t-fast:  120ms;
+            --t-base:  200ms;
+            --t-slow:  300ms;
+
+            /* Texto — escala tipográfica */
+            --text-xs:   0.75rem;   /* 12px */
+            --text-sm:   0.875rem;  /* 14px */
+            --text-base: 1rem;      /* 16px */
+            --text-lg:   1.125rem;  /* 18px */
+            --text-xl:   1.25rem;   /* 20px */
+            --text-2xl:  1.5rem;    /* 24px */
+            --text-3xl:  1.875rem;  /* 30px */
+            --text-4xl:  2.25rem;   /* 36px */
+
+            /* Secao */
+            --secao-bg: var(--surface);
+            --texto: var(--text-primary);
+        }
+
+        /* ============ DARK THEME ============ */
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #162032;
+            --border: rgba(255,255,255,0.07); --border-strong: rgba(255,255,255,0.13);
+            --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #475569;
+            --navbar-bg: rgba(30,41,59,0.95);
+            --input-bg: #334155; --input-texto: #f1f5f9; --input-border: #475569;
+            --link-hover: rgba(255,255,255,0.06);
+            --chat-aluno: #1e1b4b; --chat-prof: #451a03; --chat-admin: #4c0519; --chat-funcionario: #083344; --chat-diretor: #1e1b4b;
+            --card-shadow: 0 1px 3px 0 rgb(0 0 0/0.3);
+            --card-shadow-hover: 0 10px 25px -5px rgb(0 0 0/0.4);
+            --secao-bg: #1e293b; --texto: #f1f5f9;
+            --card-bg: #1e293b; --card-border: 1px solid rgba(255,255,255,0.07);
+        }
+
+        /* ============ COLOUR THEMES ============ */
+        [data-theme="blue"]   { --primary:#3b82f6; --primary-dark:#2563eb; --bg:#eff6ff; --card-gradient:linear-gradient(135deg,#1e40af,#1d4ed8); --btn-bg:linear-gradient(135deg,#3b82f6,#2563eb); --btn-admin-bg:linear-gradient(135deg,#1d4ed8,#1e40af); }
+        [data-theme="green"]  { --primary:#22c55e; --primary-dark:#16a34a; --bg:#f0fdf4; --card-gradient:linear-gradient(135deg,#166534,#15803d); --btn-bg:linear-gradient(135deg,#22c55e,#16a34a); --btn-admin-bg:linear-gradient(135deg,#15803d,#166534); }
+        [data-theme="purple"] { --primary:#a855f7; --primary-dark:#9333ea; --bg:#faf5ff; --card-gradient:linear-gradient(135deg,#6b21a5,#7e22ce); --btn-bg:linear-gradient(135deg,#a855f7,#9333ea); --btn-admin-bg:linear-gradient(135deg,#7e22ce,#6b21a5); }
+        [data-theme="red"]    { --primary:#ef4444; --primary-dark:#dc2626; --bg:#fef2f2; --card-gradient:linear-gradient(135deg,#991b1b,#b91c1c); --btn-bg:linear-gradient(135deg,#ef4444,#dc2626); --btn-admin-bg:linear-gradient(135deg,#b91c1c,#991b1b); }
+        [data-theme="orange"] { --primary:#f97316; --primary-dark:#ea580c; --bg:#fff7ed; --card-gradient:linear-gradient(135deg,#9a3412,#c2410c); --btn-bg:linear-gradient(135deg,#f97316,#ea580c); --btn-admin-bg:linear-gradient(135deg,#c2410c,#9a3412); }
+        [data-theme="pink"]   { --primary:#ec4899; --primary-dark:#db2777; --bg:#fdf2f8; --card-gradient:linear-gradient(135deg,#9d174d,#be185d); --btn-bg:linear-gradient(135deg,#ec4899,#db2777); --btn-admin-bg:linear-gradient(135deg,#be185d,#9d174d); }
+        [data-theme="cyan"]   { --primary:#06b6d4; --primary-dark:#0891b2; --bg:#ecfeff; --card-gradient:linear-gradient(135deg,#155e75,#0e7490); --btn-bg:linear-gradient(135deg,#06b6d4,#0891b2); --btn-admin-bg:linear-gradient(135deg,#0e7490,#155e75); }
+        [data-theme="teal"]   { --primary:#14b8a6; --primary-dark:#0d9488; --bg:#f0fdfa; --card-gradient:linear-gradient(135deg,#134e4a,#0f766e); --btn-bg:linear-gradient(135deg,#14b8a6,#0d9488); --btn-admin-bg:linear-gradient(135deg,#0f766e,#134e4a); }
+        [data-theme="indigo"] { --primary:#6366f1; --primary-dark:#4f46e5; --bg:#eef2ff; --card-gradient:linear-gradient(135deg,#312e81,#4338ca); --btn-bg:linear-gradient(135deg,#6366f1,#4f46e5); --btn-admin-bg:linear-gradient(135deg,#4338ca,#312e81); }
+        [data-theme="lime"]   { --primary:#84cc16; --primary-dark:#65a30d; --bg:#f7fee7; --card-gradient:linear-gradient(135deg,#365314,#4d7c0f); --btn-bg:linear-gradient(135deg,#84cc16,#65a30d); --btn-admin-bg:linear-gradient(135deg,#4d7c0f,#365314); }
+        [data-theme="rose"]   { --primary:#f43f5e; --primary-dark:#e11d48; --bg:#fff1f2; --card-gradient:linear-gradient(135deg,#881337,#be123c); --btn-bg:linear-gradient(135deg,#f43f5e,#e11d48); --btn-admin-bg:linear-gradient(135deg,#be123c,#881337); }
+        [data-theme="amber"]  { --primary:#f59e0b; --primary-dark:#d97706; --bg:#fffbeb; --card-gradient:linear-gradient(135deg,#78350f,#b45309); --btn-bg:linear-gradient(135deg,#f59e0b,#d97706); --btn-admin-bg:linear-gradient(135deg,#b45309,#78350f); }
+        [data-theme="slate"]  { --primary:#64748b; --primary-dark:#475569; --bg:#f8fafc; --card-gradient:linear-gradient(135deg,#0f172a,#1e293b); --btn-bg:linear-gradient(135deg,#64748b,#475569); --btn-admin-bg:linear-gradient(135deg,#334155,#1e293b); }
+
+        /* ============ BASE ============ */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: var(--text-base);
+            line-height: 1.6;
+            background: var(--bg);
+            color: var(--text-primary);
+            transition: background var(--t-slow) var(--ease), color var(--t-slow) var(--ease);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ============ PARTICLES ============ */
+        #particles-canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* ============ NAVBAR ============ */
+        .navbar {
+            position: sticky; top: 0; z-index: 100;
+            background: var(--navbar-bg);
+            backdrop-filter: blur(16px) saturate(1.8);
+            -webkit-backdrop-filter: blur(16px) saturate(1.8);
+            border-bottom: var(--navbar-border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex; align-items: center;
+            box-shadow: var(--shadow-xs);
+        }
+
+        .navbar-content {
+            max-width: 1280px; margin: 0 auto; width: 100%;
+            display: flex; justify-content: space-between; align-items: center; gap: 16px;
+        }
+
+        .navbar-logo {
+            font-size: var(--text-lg); font-weight: 800;
+            background: var(--btn-bg);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            letter-spacing: -0.03em; white-space: nowrap;
+        }
+
+        .navbar-links { display: flex; align-items: center; gap: 12px; }
+
+        .navbar-user {
+            font-size: var(--text-sm); color: var(--text-secondary); font-weight: 500;
+        }
+
+        /* ============ DROPDOWN ============ */
+        .dropdown { position: relative; }
+
+        .dropbtn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--surface); border: 1px solid var(--border-strong);
+            border-radius: var(--r-full); padding: 7px 16px;
+            cursor: pointer; font-weight: 600; font-size: var(--text-sm);
+            color: var(--text-primary);
+            transition: all var(--t-base) var(--ease);
+            box-shadow: var(--shadow-xs);
+        }
+
+        .dropbtn:hover {
+            background: var(--link-hover);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px);
+        }
+
+        .dropdown-content {
+            display: none; position: absolute; right: 0; top: calc(100% + 8px);
+            background: var(--card-bg); border: var(--card-border);
+            border-radius: var(--r-lg); box-shadow: var(--shadow-xl);
+            min-width: 220px; z-index: 1000; overflow: hidden;
+            animation: dropdownIn var(--t-base) var(--ease-spring);
+        }
+
+        @keyframes dropdownIn {
+            from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .dropdown-content a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 16px; color: var(--text-primary);
+            text-decoration: none; font-size: var(--text-sm); font-weight: 500;
+            transition: background var(--t-fast) var(--ease);
+        }
+
+        .dropdown-content a:hover { background: var(--link-hover); }
+
+        .dropdown-content hr {
+            margin: 6px 12px; border: none; border-top: 1px solid var(--border);
+        }
+
+        /* ============ LAYOUT ============ */
+        .container {
+            position: relative; z-index: 10;
+            max-width: 1280px; margin: 0 auto; padding: 32px 24px;
+        }
+
+        /* ============ CARDS ============ */
+        .card {
+            background: var(--card-bg);
+            border: var(--card-border); border-radius: var(--r-xl);
+            padding: 24px; position: relative; overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: transform var(--t-base) var(--ease-spring),
+                        box-shadow var(--t-base) var(--ease);
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .card-gradient {
+            background: var(--card-gradient); color: white; border: none;
+        }
+
+        .card-gradient::before {
+            content: ''; position: absolute;
+            top: -40%; right: -20%; width: 200px; height: 200px;
+            background: rgba(255,255,255,0.08); border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* ============ SECÇÕES ============ */
+        .secao {
+            background: var(--secao-bg); border: var(--card-border);
+            border-radius: var(--r-lg); padding: 20px; margin-bottom: 24px;
+            box-shadow: var(--shadow-xs);
+            transition: box-shadow var(--t-base) var(--ease);
+        }
+
+        .secao:hover { box-shadow: var(--shadow-sm); }
+
+        .secao-header {
+            display: flex; justify-content: space-between;
+            align-items: center; cursor: pointer; user-select: none;
+        }
+
+        .secao-header h3 {
+            font-size: var(--text-sm); font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .toggle-icon {
+            transition: transform var(--t-base) var(--ease);
+            color: var(--text-muted); font-size: var(--text-sm);
+        }
+
+        .toggle-icon.rotated { transform: rotate(180deg); }
+        .secao-content { margin-top: 20px; }
+        .secao-content.hidden { display: none; }
+
+        /* ============ BOTÕES ============ */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 10px 20px; border-radius: var(--r-full);
+            font-size: var(--text-sm); font-weight: 600; line-height: 1;
+            cursor: pointer; border: none; position: relative; overflow: hidden;
+            background: var(--btn-bg); color: var(--btn-texto);
+            box-shadow: var(--shadow-xs);
+            transition: transform var(--t-base) var(--ease-spring),
+                        box-shadow var(--t-base) var(--ease),
+                        opacity var(--t-fast) var(--ease);
+            user-select: none; white-space: nowrap;
+        }
+
+        /* Ripple */
+        .btn::after {
+            content: ''; position: absolute;
+            top: 50%; left: 50%; width: 0; height: 0;
+            background: rgba(255,255,255,0.25); border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s var(--ease), height 0.5s var(--ease), opacity 0.5s;
+        }
+
+        .btn:active::after { width: 400px; height: 400px; opacity: 0; }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md), 0 0 0 0 transparent;
+        }
+
+        .btn:active { transform: translateY(0); box-shadow: var(--shadow-xs); }
+
+        .btn:disabled {
+            opacity: 0.5; cursor: not-allowed;
+            transform: none !important; box-shadow: none !important;
+        }
+
+        .btn-admin    { background: var(--btn-admin-bg); }
+        .btn-danger   { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-success  { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-ghost    { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: none; }
+        .btn-ghost:hover { background: var(--link-hover); }
+        .btn-sm       { padding: 6px 14px; font-size: var(--text-xs); }
+        .btn-lg       { padding: 14px 28px; font-size: var(--text-base); }
+
+        /* ============ INPUTS ============ */
+        label {
+            display: block; font-size: var(--text-xs); font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-secondary); margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            background: var(--input-bg); border: 1.5px solid var(--input-border);
+            border-radius: var(--r-md); padding: 10px 14px;
+            font-size: var(--text-sm); color: var(--input-texto);
+            width: 100%; font-family: inherit; line-height: 1.5;
+            transition: border-color var(--t-fast) var(--ease),
+                        box-shadow var(--t-fast) var(--ease);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+        }
+
+        input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+        /* ============ CHAT ============ */
+        .chat-message {
+            display: flex; gap: 10px; margin-bottom: 14px;
+            animation: fadeSlideUp var(--t-slow) var(--ease);
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chat-avatar.aluno       { background: linear-gradient(135deg, #10b981, #059669); }
+        .chat-avatar.professor   { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .chat-avatar.admin       { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .chat-avatar.diretor     { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .chat-avatar.funcionario { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+
+        .chat-bubble {
+            flex: 1; padding: 10px 14px; border-radius: 16px;
+            max-width: calc(100% - 50px);
+        }
+
+        .chat-bubble.aluno       { background: var(--chat-aluno);       border-radius: 4px 16px 16px 16px; }
+        .chat-bubble.professor   { background: var(--chat-prof);        border-radius: 16px 4px 16px 16px; }
+        .chat-bubble.admin       { background: var(--chat-admin);       border-radius: 16px 16px 4px 16px; }
+        .chat-bubble.funcionario { background: var(--chat-funcionario); border-radius: 4px 16px 16px 16px; }
+        .chat-bubble.diretor     { background: var(--chat-diretor);     border-radius: 16px 4px 16px 16px; }
+
+        .chat-bubble strong {
+            display: block; font-size: 0.65rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.07em;
+            opacity: 0.6; margin-bottom: 3px;
+        }
+
+        .chat-bubble .texto { font-size: var(--text-sm); line-height: 1.5; }
+
+        .chat-bubble .hora {
+            font-size: 0.6rem; opacity: 0.45;
+            text-align: right; margin-top: 5px;
+        }
+
+        /* Typing indicator */
+        .typing-indicator { display: flex; gap: 4px; padding: 6px 0; align-items: center; }
+        .typing-indicator span {
+            width: 7px; height: 7px; background: var(--text-muted);
+            border-radius: 50%; animation: typingBounce 1.3s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30%            { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* ============ SKELETON LOADING ============ */
+        .skeleton {
+            background: linear-gradient(90deg, var(--border) 25%, var(--surface-2) 50%, var(--border) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: var(--r-md);
+        }
+
+        @keyframes shimmer {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .skeleton-text  { height: 14px; margin-bottom: 8px; }
+        .skeleton-title { height: 22px; width: 60%; margin-bottom: 16px; }
+        .skeleton-card  { height: 80px; border-radius: var(--r-lg); }
+
+        /* ============ ESTADO VAZIO ============ */
+        .empty-state {
+            text-align: center; padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.6; }
+        .empty-state-title { font-size: var(--text-lg); font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; }
+        .empty-state-desc  { font-size: var(--text-sm); line-height: 1.6; }
+
+        /* ============ BADGES ============ */
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 2px 8px; border-radius: var(--r-full);
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        .badge-success  { background: rgba(16,185,129,0.15); color: #059669; }
+        .badge-warning  { background: rgba(245,158,11,0.15); color: #d97706; }
+        .badge-danger   { background: rgba(239,68,68,0.15);  color: #dc2626; }
+        .badge-info     { background: rgba(6,182,212,0.15);  color: #0891b2; }
+        .badge-primary  { background: rgba(99,102,241,0.15); color: #4f46e5; }
+
+        /* ============ FLASH ============ */
+        .flash {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px 16px; border-radius: var(--r-md);
+            margin-bottom: 16px; font-size: var(--text-sm); font-weight: 500;
+            border-left: 3px solid; animation: fadeSlideUp var(--t-base) var(--ease);
+        }
+
+        .flash-warning { background: rgba(245,158,11,0.1);  border-left-color: var(--warning); }
+        .flash-success { background: rgba(16,185,129,0.1);  border-left-color: var(--success); }
+        .flash-danger  { background: rgba(239,68,68,0.1);   border-left-color: var(--danger);  }
+        .flash-info    { background: rgba(6,182,212,0.1);   border-left-color: var(--info);    }
+
+        /* ============ SPINNER ============ */
+        .spinner {
+            width: 32px; height: 32px; margin: 24px auto;
+            border: 2.5px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%; animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============ RANKING ============ */
+        .ranking-1 { color: #f59e0b; font-weight: 800; }
+        .ranking-2 { color: #94a3b8; font-weight: 700; }
+        .ranking-3 { color: #cd7f32; font-weight: 700; }
+
+        /* ============ AUTOCOMPLETE ============ */
+        .autocomplete-container { position: relative; }
+
+        .autocomplete-list {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+            background: var(--card-bg); border: var(--card-border);
+            border-radius: var(--r-md); max-height: 200px; overflow-y: auto;
+            z-index: 1000; display: none; box-shadow: var(--shadow-lg);
+        }
+
+        .autocomplete-list div {
+            padding: 9px 14px; cursor: pointer; font-size: var(--text-sm);
+            transition: background var(--t-fast);
+        }
+
+        .autocomplete-list div:hover { background: var(--link-hover); }
+
+        /* ============ TABELAS ============ */
+        table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+        th {
+            text-align: left; padding: 10px 14px;
+            font-size: var(--text-xs); font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-muted); border-bottom: 1.5px solid var(--border);
+        }
+        td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--link-hover); }
+
+        /* ============ RESPONSIVIDADE ============ */
+        @media (max-width: 768px) {
+            .navbar { padding: 0 16px; }
+            .container { padding: 16px; }
+            .card { padding: 16px; }
+            .btn { padding: 9px 16px; font-size: var(--text-xs); }
+            .navbar-user { display: none; }
+        }
+
+        @media (max-width: 480px) {
+            .navbar-logo { font-size: var(--text-base); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-logo">🎓 EPC Carteira</div>
+            <div class="navbar-links">
+                {% if current_user.is_authenticated %}
+                    <span class="navbar-user">👋 {{ current_user.nome }}</span>
+                    <div class="dropdown">
+                        <button class="dropbtn" id="definicoesBtn">⚙️ Definições</button>
+                        <div class="dropdown-content" id="dropdownContent">
+                            <a href="#" onclick="abrirModalAlterarSenha(); fecharDropdown();">🔑 Alterar Senha</a>
+                            <a href="#" onclick="abrirModalPreferencias(); fecharDropdown();">🎨 Preferências</a>
+                            <a href="#" onclick="abrirModalNotificacoes(); fecharDropdown();">🔔 Notificações</a>
+                            <a href="#" onclick="abrirModalSeguranca(); fecharDropdown();">🛡️ Segurança</a>
+                            <a href="#" onclick="abrirModalConta(); fecharDropdown();">ℹ️ Minha Conta</a>
+                            <hr>
+                            <a href="/logout">🚪 Sair</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <a href="/login"><button class="btn btn-sm">🔐 Entrar</button></a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Modal: Alterar Senha -->
+    <div id="modal_senha" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:10000;">
+        <div style="background:var(--card-bg);border-radius:var(--r-2xl);padding:32px;width:90%;max-width:420px;box-shadow:var(--shadow-xl);animation:fadeSlideUp var(--t-slow) var(--ease-spring);">
+            <h3 style="font-size:var(--text-xl);font-weight:800;margin-bottom:24px;">🔑 Alterar Senha</h3>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:24px;">
+                <div><label>Senha atual</label><input type="password" id="senha_atual_modal" placeholder="••••••••"></div>
+                <div><label>Nova senha</label><input type="password" id="nova_senha_modal" placeholder="••••••••"></div>
+                <div><label>Confirmar nova senha</label><input type="password" id="confirmar_senha_modal" placeholder="••••••••"></div>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button onclick="fecharModal('modal_senha')" class="btn btn-ghost" style="flex:1;">Cancelar</button>
+                <button onclick="confirmarAlterarSenha()" class="btn" style="flex:2;">Alterar Senha</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Preferências / Temas -->
+    <div id="modal_preferencias" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:10000;">
+        <div style="background:var(--card-bg);border-radius:var(--r-2xl);padding:32px;width:90%;max-width:560px;box-shadow:var(--shadow-xl);animation:fadeSlideUp var(--t-slow) var(--ease-spring);">
+            <h3 style="font-size:var(--text-xl);font-weight:800;margin-bottom:8px;">🎨 Tema da Interface</h3>
+            <p style="font-size:var(--text-sm);color:var(--text-muted);margin-bottom:24px;">Escolhe o estilo visual que preferes</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-bottom:24px;">
+                <button onclick="aplicarTema('light')"  class="btn btn-sm" style="background:#e2e8f0;color:#0f172a;">☀️ Claro</button>
+                <button onclick="aplicarTema('dark')"   class="btn btn-sm" style="background:#1e293b;color:white;">🌙 Escuro</button>
+                <button onclick="aplicarTema('indigo')" class="btn btn-sm" style="background:#6366f1;color:white;">🔵 Índigo</button>
+                <button onclick="aplicarTema('blue')"   class="btn btn-sm" style="background:#3b82f6;color:white;">💙 Azul</button>
+                <button onclick="aplicarTema('cyan')"   class="btn btn-sm" style="background:#06b6d4;color:white;">🩵 Ciano</button>
+                <button onclick="aplicarTema('teal')"   class="btn btn-sm" style="background:#14b8a6;color:white;">🟢 Teal</button>
+                <button onclick="aplicarTema('green')"  class="btn btn-sm" style="background:#22c55e;color:white;">💚 Verde</button>
+                <button onclick="aplicarTema('lime')"   class="btn btn-sm" style="background:#84cc16;color:white;">🍋 Lima</button>
+                <button onclick="aplicarTema('amber')"  class="btn btn-sm" style="background:#f59e0b;color:white;">🌟 Âmbar</button>
+                <button onclick="aplicarTema('orange')" class="btn btn-sm" style="background:#f97316;color:white;">🟠 Laranja</button>
+                <button onclick="aplicarTema('rose')"   class="btn btn-sm" style="background:#f43f5e;color:white;">🌹 Rosa</button>
+                <button onclick="aplicarTema('pink')"   class="btn btn-sm" style="background:#ec4899;color:white;">🌸 Pink</button>
+                <button onclick="aplicarTema('red')"    class="btn btn-sm" style="background:#ef4444;color:white;">❤️ Vermelho</button>
+                <button onclick="aplicarTema('purple')" class="btn btn-sm" style="background:#a855f7;color:white;">💜 Roxo</button>
+                <button onclick="aplicarTema('slate')"  class="btn btn-sm" style="background:#64748b;color:white;">🩶 Slate</button>
+            </div>
+            <button onclick="fecharModal('modal_preferencias')" class="btn btn-ghost" style="width:100%;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal: Notificações -->
+    <div id="modal_notificacoes" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:10000;">
+        <div style="background:var(--card-bg);border-radius:var(--r-2xl);padding:32px;width:90%;max-width:400px;box-shadow:var(--shadow-xl);">
+            <h3 style="font-size:var(--text-xl);font-weight:800;margin-bottom:24px;">🔔 Notificações</h3>
+            <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:24px;">
+                <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:500;cursor:pointer;">
+                    <input type="checkbox" id="notif_chat" style="width:16px;height:16px;" checked> Notificações de chat
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:500;cursor:pointer;">
+                    <input type="checkbox" id="notif_saldo" style="width:16px;height:16px;" checked> Alertas de saldo baixo
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:500;cursor:pointer;">
+                    <input type="checkbox" id="notif_avisos" style="width:16px;height:16px;" checked> Avisos da cantina
+                </label>
+            </div>
+            <div style="display:flex;gap:10px;">
+                <button onclick="fecharModal('modal_notificacoes')" class="btn btn-ghost" style="flex:1;">Cancelar</button>
+                <button onclick="salvarNotificacoes()" class="btn" style="flex:2;">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Segurança -->
+    <div id="modal_seguranca" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:10000;">
+        <div style="background:var(--card-bg);border-radius:var(--r-2xl);padding:32px;width:90%;max-width:400px;box-shadow:var(--shadow-xl);">
+            <h3 style="font-size:var(--text-xl);font-weight:800;margin-bottom:24px;">🛡️ Segurança</h3>
+            <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--text-sm);">
+                <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface-2);border-radius:var(--r-md);">
+                    <span style="color:var(--text-muted);">Último login</span>
+                    <strong>{{ current_user.last_login.strftime('%d/%m/%Y %H:%M') if current_user.last_login else 'N/A' }}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:12px;background:var(--surface-2);border-radius:var(--r-md);">
+                    <span style="color:var(--text-muted);">Perfil</span>
+                    <strong>{{ current_user.tipo | capitalize }}</strong>
+                </div>
+            </div>
+            <button onclick="fecharModal('modal_seguranca')" class="btn btn-ghost" style="width:100%;margin-top:24px;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal: Minha Conta -->
+    <div id="modal_conta" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);justify-content:center;align-items:center;z-index:10000;">
+        <div style="background:var(--card-bg);border-radius:var(--r-2xl);padding:32px;width:90%;max-width:400px;box-shadow:var(--shadow-xl);">
+            <h3 style="font-size:var(--text-xl);font-weight:800;margin-bottom:24px;">ℹ️ Minha Conta</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--text-sm);">
+                <div style="display:flex;justify-content:space-between;padding:11px;background:var(--surface-2);border-radius:var(--r-md);"><span style="color:var(--text-muted);">Nome</span><strong>{{ current_user.nome }}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:11px;background:var(--surface-2);border-radius:var(--r-md);"><span style="color:var(--text-muted);">Email</span><strong>{{ current_user.email }}</strong></div>
+                <div style="display:flex;justify-content:space-between;padding:11px;background:var(--surface-2);border-radius:var(--r-md);"><span style="color:var(--text-muted);">Perfil</span><strong>{{ current_user.tipo | capitalize }}</strong></div>
+                {% if current_user.numero %}<div style="display:flex;justify-content:space-between;padding:11px;background:var(--surface-2);border-radius:var(--r-md);"><span style="color:var(--text-muted);">Número</span><strong>{{ current_user.numero }}</strong></div>{% endif %}
+                {% if current_user.turma %}<div style="display:flex;justify-content:space-between;padding:11px;background:var(--surface-2);border-radius:var(--r-md);"><span style="color:var(--text-muted);">Turma</span><strong>{{ current_user.turma }}</strong></div>{% endif %}
+            </div>
+            <button onclick="fecharModal('modal_conta')" class="btn btn-ghost" style="width:100%;margin-top:24px;">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        // ============ PARTÍCULAS ============
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+        function createParticles() {
+            particles = [];
+            const colors = ['#6366f1','#8b5cf6','#3b82f6','#10b981'];
+            for (let i = 0; i < 60; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                    radius: Math.random() * 2.5 + 0.5,
+                    speedX: (Math.random() - 0.5) * 0.25, speedY: (Math.random() - 0.5) * 0.25,
+                    color: colors[Math.floor(Math.random() * colors.length)] + '30'
+                });
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.x += p.speedX; p.y += p.speedY;
+                if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color; ctx.fill();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', () => { resizeCanvas(); createParticles(); });
+        resizeCanvas(); createParticles(); animateParticles();
+
+        // ============ TEMAS ============
+        function aplicarTema(nome) {
+            document.documentElement.setAttribute('data-theme', nome);
+            localStorage.setItem('tema_escolhido', nome);
+        }
+        aplicarTema(localStorage.getItem('tema_escolhido') || 'light');
+
+        // ============ DROPDOWN ============
+        (function() {
+            var btn  = document.getElementById('definicoesBtn');
+            var menu = document.getElementById('dropdownContent');
+            if (!btn || !menu) return;
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var open = menu.style.display === 'block';
+                menu.style.display = open ? 'none' : 'block';
+            });
+            document.addEventListener('click', function(e) {
+                if (!btn.contains(e.target) && !menu.contains(e.target))
+                    menu.style.display = 'none';
+            });
+        })();
+
+        function toggleDropdown() {
+            var m = document.getElementById('dropdownContent');
+            if (m) m.style.display = m.style.display === 'block' ? 'none' : 'block';
+        }
+        function fecharDropdown() {
+            var m = document.getElementById('dropdownContent');
+            if (m) m.style.display = 'none';
+        }
+
+        // ============ MODAIS ============
+        function abrirModalAlterarSenha()  { document.getElementById('modal_senha').style.display = 'flex'; }
+        function abrirModalPreferencias()  { document.getElementById('modal_preferencias').style.display = 'flex'; }
+        function abrirModalNotificacoes()  {
+            document.getElementById('notif_chat').checked   = localStorage.getItem('notif_chat')   !== 'false';
+            document.getElementById('notif_saldo').checked  = localStorage.getItem('notif_saldo')  !== 'false';
+            document.getElementById('notif_avisos').checked = localStorage.getItem('notif_avisos') !== 'false';
+            document.getElementById('modal_notificacoes').style.display = 'flex';
+        }
+        function abrirModalSeguranca()     { document.getElementById('modal_seguranca').style.display = 'flex'; }
+        function abrirModalConta()         { document.getElementById('modal_conta').style.display = 'flex'; }
+        function fecharModal(id)           { document.getElementById(id).style.display = 'none'; }
+
+        // Fechar modal ao clicar fora
+        document.querySelectorAll('[id^="modal_"]').forEach(function(modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) fecharModal(modal.id);
+            });
+        });
+
+        // ============ ALTERAR SENHA ============
+        async function confirmarAlterarSenha() {
+            var sa = document.getElementById('senha_atual_modal').value;
+            var ns = document.getElementById('nova_senha_modal').value;
+            var cs = document.getElementById('confirmar_senha_modal').value;
+            if (!sa || !ns) { alert('Preenche todos os campos'); return; }
+            if (ns !== cs)  { alert('As senhas não coincidem'); return; }
+            if (ns.length < 6) { alert('Mínimo 6 caracteres'); return; }
+            var csrf = document.querySelector('meta[name="csrf-token"]').content;
+            try {
+                var res  = await fetch('/api/alterar_senha', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf}, credentials:'include', body:JSON.stringify({senha_atual:sa,nova_senha:ns}) });
+                var data = await res.json();
+                alert(data.success ? '✅ Senha alterada com sucesso!' : '❌ ' + data.erro);
+                if (data.success) fecharModal('modal_senha');
+            } catch(e) { alert('Erro ao alterar senha'); }
+        }
+
+        // ============ NOTIFICAÇÕES ============
+        function salvarNotificacoes() {
+            localStorage.setItem('notif_chat',   document.getElementById('notif_chat').checked);
+            localStorage.setItem('notif_saldo',  document.getElementById('notif_saldo').checked);
+            localStorage.setItem('notif_avisos', document.getElementById('notif_avisos').checked);
+            alert('✅ Preferências guardadas!');
+            fecharModal('modal_notificacoes');
+        }
+
+        // ============ CSRF nos fetch ============
+        const _fetch = window.fetch;
+        window.fetch = function(...args) {
+            var csrf = document.querySelector('meta[name="csrf-token"]');
+            if (csrf && args[1] && args[1].method && ['POST','PUT','DELETE'].includes(args[1].method.toUpperCase())) {
+                if (!args[1].headers) args[1].headers = {};
+                args[1].headers['X-CSRFToken'] = csrf.content;
+            }
+            return _fetch.apply(this, args);
+        };
+    </script>
+</body>
+</html>

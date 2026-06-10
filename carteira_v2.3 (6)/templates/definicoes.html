@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}NEON DEFINIÇÕES{% endblock %}
+{% block content %}
+
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="font-size: 1.5rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; color: transparent;">⚙️ DEFINIÇÕES NEON</h2>
+            <p style="opacity: 0.7;">⚡ PERSONALIZA A TUA EXPERIÊNCIA ⚡</p>
+        </div>
+        <a href="{{ url_for('aluno_dashboard') if current_user.tipo == 'aluno' else (url_for('professor_dashboard') if current_user.tipo == 'professor' else (url_for('diretor_dashboard') if current_user.tipo == 'diretor' else (url_for('funcionario_dashboard') if current_user.tipo == 'funcionario' else url_for('admin_dashboard')))) }}">
+            <button class="btn" style="background: #333; padding: 8px 20px;">◀ VOLTAR</button>
+        </a>
+    </div>
+
+    <div class="secao">
+        <h3 style="margin-bottom: 16px;">🎨 TEMAS NEON</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px;">
+            <button onclick="aplicarTema('purple')" class="btn" style="background: linear-gradient(135deg, #b721ff, #8b5cf6);">💜 ROXO</button>
+            <button onclick="aplicarTema('cyan')" class="btn" style="background: linear-gradient(135deg, #21ffff, #0891b2); color: #000;">💙 CIANO</button>
+            <button onclick="aplicarTema('pink')" class="btn" style="background: linear-gradient(135deg, #ff21bc, #ec4899);">💗 ROSA</button>
+            <button onclick="aplicarTema('green')" class="btn" style="background: linear-gradient(135deg, #21ff6e, #10b981); color: #000;">💚 VERDE</button>
+        </div>
+    </div>
+
+    <div class="secao">
+        <h3 style="margin-bottom: 16px;">🔐 SEGURANÇA</h3>
+        <div>
+            <input type="password" id="senha_atual" placeholder="⚡ SENHA ATUAL ⚡" style="width: 100%; margin-bottom: 12px;">
+            <input type="password" id="nova_senha" placeholder="⚡ NOVA SENHA ⚡" style="width: 100%; margin-bottom: 16px;">
+            <button onclick="alterarSenha()" class="btn" style="width: 100%;">🔑 ALTERAR SENHA</button>
+        </div>
+    </div>
+
+    <div class="secao">
+        <h3 style="margin-bottom: 16px;">📱 SOBRE</h3>
+        <p><strong>VERSÃO:</strong> 2.0 NEON</p>
+        <p><strong>ESCOLA:</strong> ESCOLA PROFISSIONAL DE CHAVES (EPC)</p>
+        <p><strong>DESENVOLVIDO POR:</strong> CIADRIGERY CRAVID</p>
+        <p style="margin-top: 12px; font-size: 0.7rem; opacity: 0.6;">⚡ NEON SCHOOL - A REVOLUÇÃO DA CANTINA ESCOLAR ⚡</p>
+    </div>
+
+    <button onclick="logout()" class="btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); width: 100%;">🚪 TERMINAR SESSÃO</button>
+</div>
+
+<script>
+    async function alterarSenha() {
+        const senha_atual = document.getElementById('senha_atual').value;
+        const nova_senha = document.getElementById('nova_senha').value;
+        if (!senha_atual || !nova_senha) { alert('⚠️ PREENCHE TODOS OS CAMPOS ⚠️'); return; }
+        if (nova_senha.length < 4) { alert('⚠️ A NOVA SENHA DEVE TER PELO MENOS 4 CARACTERES ⚠️'); return; }
+        const res = await fetch('/api/alterar_senha', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ senha_atual, nova_senha })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ ' + data.mensagem : '❌ ' + data.erro);
+        if (data.success) { document.getElementById('senha_atual').value = ''; document.getElementById('nova_senha').value = ''; }
+    }
+
+    function logout() { window.location.href = '/logout'; }
+</script>
+
+{% endblock %}

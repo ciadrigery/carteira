@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Criar Conta{% endblock %}
+{% block content %}
+
+<div style="max-width: 400px; margin: 50px auto;">
+    <div class="card" style="padding: 20px;">
+        <h2>📝 Criar nova conta</h2>
+        <p>Regista-te para acederes à Carteira Escolar</p>
+    </div>
+    
+    <div class="secao" style="padding: 25px;">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Nome completo</label>
+            <input type="text" name="nome" placeholder="Ex: João Silva" required style="width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd;">
+            
+            <label>Email</label>
+            <input type="email" name="email" placeholder="exemplo@email.com" required style="width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd;">
+            
+            <label>Senha</label>
+            <input type="password" name="senha" placeholder="Mínimo 4 caracteres" required style="width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd;">
+            
+            <button type="submit" class="btn" style="width: 100%;">Criar Minha Conta</button>
+        </form>
+        
+        <p style="text-align: center; margin-top: 20px;">
+            Já tens conta? <a href="{{ url_for('login') }}">Fazer login</a>
+        </p>
+    </div>
+</div>
+
+{% endblock %}

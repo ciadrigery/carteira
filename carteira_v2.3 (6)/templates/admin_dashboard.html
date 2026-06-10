@@ -1,0 +1,763 @@
+{% extends "base.html" %}
+{% block title %}Cantina - Admin{% endblock %}
+{% block content %}
+
+<div style="max-width: 1200px; margin: 0 auto;">
+
+    <!-- CABEÇALHO -->
+    <div class="card" style="margin-bottom: 25px; text-align: center; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%); pointer-events: none;"></div>
+        <h2>🍽️ Cantina da EPC - Administração</h2>
+        <p>Sistema de gestão de compras, saldos e utilizadores</p>
+        <p style="font-size: 14px; margin-top: 10px;">✅ Logado como: <strong>{{ current_user.nome }}</strong> (Administrador)</p>
+    </div>
+
+    <!-- Botões de ação rápida -->
+    <div style="position: fixed; bottom: 20px; left: 20px; z-index: 1000; display: flex; gap: 10px; flex-wrap: wrap;">
+        <button onclick="location.href='/admin/metrics'" class="btn" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); padding: 10px 15px;">
+            📊 Métricas Investidores
+        </button>
+        <button onclick="abrirModeracao()" class="btn" style="background: linear-gradient(135deg, #ef4444, #dc2626); padding: 10px 15px;">
+            🛡️ Moderar Chat
+        </button>
+    </div>
+
+    <!-- Botões flutuantes do chat - ADMIN -->
+    <div id="botoes_chat_container" style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000;">
+        <div class="spinner" style="width: 30px; height: 30px;"></div>
+    </div>
+
+    <!-- Janela do chat -->
+    <div id="chat_janela" style="display:none; position:fixed; bottom:100px; right:20px; width:350px; background:var(--card-bg); backdrop-filter: blur(20px); border: 1px solid var(--border-light); border-radius: 24px; box-shadow: var(--shadow-xl); z-index:1000;">
+        <div style="background: var(--btn-bg); padding: 16px; border-radius: 24px 24px 0 0; display: flex; justify-content: space-between;">
+            <span id="chat_titulo" style="font-weight: 600;">💬 Chat</span>
+            <button onclick="fecharChat()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">&times;</button>
+        </div>
+        <div id="chat_mensagens" style="height: 320px; overflow-y: auto; padding: 16px;"></div>
+        <div style="display:flex; padding: 12px; gap: 8px; border-top: 1px solid var(--border-light);">
+            <input type="text" id="chat_input" placeholder="Escreve..." style="flex:1;">
+            <button onclick="enviarMensagem()" class="btn" style="padding: 10px 16px;">Enviar</button>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 1: PESQUISAR UTILIZADOR ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('pesquisa')">
+            <h3>🔍 Pesquisar Utilizador</h3>
+            <span class="toggle-icon" id="pesquisa-icon">▼</span>
+        </div>
+        <div class="secao-content" id="pesquisa-content">
+            <div class="autocomplete-container">
+                <input type="text" id="pesquisa_input" placeholder="Nome, email ou número do utilizador" style="width: 100%; padding: 12px; border-radius: 8px;">
+                <div id="pesquisa_suggestions" class="autocomplete-list"></div>
+            </div>
+            <div id="resultado_pesquisa" style="margin-top: 15px; display: none;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 2: REGISTAR COMPRA ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('compra')">
+            <h3>💸 Registrar Compra</h3>
+            <span class="toggle-icon" id="compra-icon">▼</span>
+        </div>
+        <div class="secao-content" id="compra-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label>Email ou número:</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="num_compra" placeholder="Ex: a4733 ou email@exemplo.com" style="width: 100%; padding: 10px; border-radius: 8px;">
+                        <div id="compra_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div>
+                    <label>Valor (€):</label>
+                    <input type="number" id="valor_compra" placeholder="0.00" step="0.01" style="width: 100%; padding: 10px; border-radius: 8px;">
+                </div>
+                <div>
+                    <label>Categoria:</label>
+                    <div class="autocomplete-container">
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <input type="text" id="categoria_input" placeholder="Sandes, Sumo, Bolacha..." style="width: 100%; padding: 10px; border-radius: 8px;">
+                            <button type="button" id="btn_mostrar_categorias" onclick="toggleCategorias()" title="Mostrar todas as categorias" style="padding:10px 14px;border-radius:8px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--texto);cursor:pointer;white-space:nowrap;font-size:1rem;">▼</button>
+                        </div>
+                        <div id="categorias_grid" style="display:none;margin-top:8px;background:var(--card-bg);border:var(--card-border);border-radius:12px;padding:10px;box-shadow:var(--shadow-md);display:none;flex-wrap:wrap;gap:6px;">
+                            <!-- preenchido pelo JS -->
+                        </div>
+                        <div id="categoria_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button onclick="registarCompra()" class="btn" style="width: 100%;">✅ Registrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 3: CARREGAR SALDO ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('carregar')">
+            <h3>➕ Carregar Saldo</h3>
+            <span class="toggle-icon" id="carregar-icon">▼</span>
+        </div>
+        <div class="secao-content" id="carregar-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                <div class="autocomplete-container">
+                    <input type="text" id="num_carregar" placeholder="Email ou número do aluno" style="width: 100%; padding: 10px; border-radius: 8px;">
+                    <div id="carregar_suggestions" class="autocomplete-list"></div>
+                </div>
+                <select id="valor_carregar" style="padding: 10px; border-radius: 8px;">
+                    <option value="5">5€</option>
+                    <option value="10">10€</option>
+                    <option value="20">20€</option>
+                    <option value="50">50€</option>
+                    <option value="100">100€</option>
+                </select>
+                <button onclick="carregarSaldoAdmin()" class="btn btn-admin">➕ Carregar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 4: CADASTRAR UTILIZADOR ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('cadastrar')">
+            <h3>👤 Cadastrar Utilizador</h3>
+            <span class="toggle-icon" id="cadastrar-icon">▼</span>
+        </div>
+        <div class="secao-content" id="cadastrar-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label>Email:</label>
+                    <input type="email" id="novo_email" placeholder="email@exemplo.com" style="width: 100%; padding: 10px;">
+                </div>
+                <div>
+                    <label>Nome completo:</label>
+                    <input type="text" id="novo_nome" placeholder="Nome do utilizador" style="width: 100%; padding: 10px;">
+                </div>
+                <div>
+                    <label>Tipo:</label>
+                    <select id="novo_tipo" style="width: 100%; padding: 10px;">
+                        <option value="aluno">Aluno</option>
+                        <option value="professor">Professor</option>
+                        <option value="diretor">Diretor</option>
+                        <option value="funcionario">Funcionário</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Número (opcional):</label>
+                    <input type="text" id="novo_numero" placeholder="Ex: a4733 ou p1001" style="width: 100%; padding: 10px;">
+                </div>
+                <div>
+                    <label>Turma (apenas alunos):</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="nova_turma" placeholder="Ex: 12" style="width: 100%; padding: 10px;">
+                        <div id="turma_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+                <div>
+                    <label>Curso (apenas alunos):</label>
+                    <div class="autocomplete-container">
+                        <input type="text" id="novo_curso" placeholder="Ex: Informática" style="width: 100%; padding: 10px;">
+                        <div id="curso_suggestions" class="autocomplete-list"></div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="cadastrarUtilizador()" class="btn" style="width: 100%; margin-top: 15px;">✅ Adicionar Utilizador</button>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 5: GESTÃO DE TURMAS ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('turmas')">
+            <h3>📚 Gerir Turmas</h3>
+            <span class="toggle-icon" id="turmas-icon">▼</span>
+        </div>
+        <div class="secao-content" id="turmas-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" id="nova_turma_codigo" placeholder="Código da turma (ex: 12)" style="padding: 10px;">
+                <button onclick="adicionarTurma()" class="btn">✅ Adicionar Turma</button>
+            </div>
+            <div id="lista_turmas" style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 6: GESTÃO DE CURSOS ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('cursos')">
+            <h3>🎓 Gerir Cursos</h3>
+            <span class="toggle-icon" id="cursos-icon">▼</span>
+        </div>
+        <div class="secao-content" id="cursos-content">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <input type="text" id="novo_curso_codigo" placeholder="Código do curso" style="padding: 10px;">
+                <input type="text" id="novo_curso_nome" placeholder="Nome completo" style="padding: 10px;">
+                <button onclick="adicionarCurso()" class="btn">✅ Adicionar Curso</button>
+            </div>
+            <div id="lista_cursos" style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;"></div>
+        </div>
+    </div>
+
+    <!-- ========== SECÇÃO 7: LISTA DE UTILIZADORES ========== -->
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('utilizadores')">
+            <h3>📋 Todos os Utilizadores</h3>
+            <span class="toggle-icon" id="utilizadores-icon">▼</span>
+        </div>
+        <div class="secao-content" id="utilizadores-content">
+            <div id="lista-utilizadores" style="max-height: 500px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+<style>
+    .ranking-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        border-bottom: 1px solid var(--border-light);
+        transition: all 0.2s ease;
+    }
+    .ranking-item:hover {
+        background: var(--link-hover);
+        transform: translateX(4px);
+    }
+    .medal {
+        font-size: 1.5rem;
+        width: 40px;
+        text-align: center;
+    }
+    .spinner {
+        width: 30px;
+        height: 30px;
+        border: 3px solid var(--border-light);
+        border-top-color: var(--input-focus);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 10px auto;
+    }
+    .secao-header { cursor: pointer; }
+    .secao-content.hidden { display: none; }
+    .toggle-icon.rotated { transform: rotate(180deg); }
+    .autocomplete-container { position: relative; }
+    .autocomplete-list {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: var(--card-bg);
+        border: var(--card-border);
+        border-radius: var(--radius-md);
+        max-height: 150px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+    }
+    .autocomplete-list div {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border-light);
+    }
+    .autocomplete-list div:hover {
+        background: var(--link-hover);
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+<script>
+    let socket = null;
+    let chatAtivo = null;
+    let todosUtilizadoresList = [];
+
+    // ==================== SOCKET.IO (CHAT) ====================
+    function initSocket() {
+        if (!socket) {
+            socket = io();
+            socket.on('nova_mensagem', (msg) => {
+                if (chatAtivo === msg.canal) adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data);
+            });
+            socket.on('erro', (data) => alert(data.mensagem));
+        }
+    }
+
+    async function abrirChat(canal) {
+        initSocket();
+        chatAtivo = canal;
+        let titulo = { 
+            'alunos': '💬 Alunos', 
+            'professores': '👨‍🏫 Professores',
+            'funcionarios': '👥 Funcionários',
+            'informacoes': '📢 Informações',
+            'livre': '💬 Livre'
+        }[canal] || canal;
+        
+        document.getElementById('chat_titulo').innerText = titulo;
+        document.getElementById('chat_janela').style.display = 'block';
+        if (socket) socket.emit('join_canal', { canal });
+        await carregarHistoricoChat(canal);
+    }
+
+    async function carregarHistoricoChat(canal) {
+        try {
+            const res = await fetch(`/api/mensagens/${canal}`, { credentials: 'include' });
+            const msgs = await res.json();
+            const container = document.getElementById('chat_mensagens');
+            container.innerHTML = '';
+            msgs.forEach(msg => adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data));
+        } catch(e) { console.error(e); }
+    }
+
+    function adicionarMensagemChat(nome, tipo, texto, data) {
+        const container = document.getElementById('chat_mensagens');
+        const hora = new Date(data).toLocaleTimeString();
+        
+        let avatar = '';
+        let avatarClass = '';
+        let bubbleClass = '';
+        
+        if (tipo === 'admin') {
+            avatar = '🛡️';
+            avatarClass = 'admin';
+            bubbleClass = 'admin';
+        } else if (tipo === 'professor') {
+            avatar = '👨‍🏫';
+            avatarClass = 'professor';
+            bubbleClass = 'professor';
+        } else if (tipo === 'diretor') {
+            avatar = '🎓';
+            avatarClass = 'diretor';
+            bubbleClass = 'admin';
+        } else if (tipo === 'funcionario') {
+            avatar = '👥';
+            avatarClass = 'funcionario';
+            bubbleClass = 'funcionario';
+        } else {
+            avatar = '👨‍🎓';
+            avatarClass = 'aluno';
+            bubbleClass = 'aluno';
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'chat-message';
+        div.innerHTML = `
+            <div class="chat-avatar ${avatarClass}">${avatar}</div>
+            <div class="chat-bubble ${bubbleClass}">
+                <strong>${escapeHtml(nome)}</strong>
+                <div class="texto">${escapeHtml(texto)}</div>
+                <div class="hora">${hora}</div>
+            </div>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function enviarMensagem() {
+        const input = document.getElementById('chat_input');
+        const texto = input.value.trim();
+        if (texto && chatAtivo && socket) {
+            socket.emit('chat_message', { canal: chatAtivo, texto });
+            input.value = '';
+        }
+    }
+
+    function fecharChat() {
+        document.getElementById('chat_janela').style.display = 'none';
+        chatAtivo = null;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ==================== MODERAÇÃO ====================
+    async function abrirModeracao() {
+        const modal = document.createElement('div');
+        modal.id = 'modal_moderacao';
+        modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;justify-content:center;align-items:center;z-index:10002;';
+        modal.innerHTML = `
+            <div style="background:var(--card-bg); border-radius:28px; padding:32px; width:90%; max-width:400px; box-shadow:var(--shadow-xl);">
+                <h3>🛡️ Moderar Chat</h3>
+                <select id="mod_canal" style="width:100%; padding:10px; margin:10px 0;">
+                    <option value="alunos">Chat Alunos</option>
+                    <option value="professores">Chat Professores</option>
+                    <option value="funcionarios">Chat Funcionários</option>
+                    <option value="informacoes">Chat Informações</option>
+                    <option value="livre">Chat Livre</option>
+                </select>
+                <input type="text" id="mod_email" placeholder="Email do utilizador" style="width:100%; padding:10px; margin:10px 0;">
+                <input type="number" id="mod_dias" placeholder="Dias de ban (0 = permanente)" style="width:100%; padding:10px; margin:10px 0;">
+                <input type="text" id="mod_motivo" placeholder="Motivo" style="width:100%; padding:10px; margin:10px 0;">
+                <button onclick="aplicarBan()" class="btn" style="width:100%;">Aplicar Ban</button>
+                <button onclick="document.getElementById('modal_moderacao').remove()" class="btn" style="width:100%; margin-top:10px; background:#6b7280;">Fechar</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+
+    async function aplicarBan() {
+        const email = document.getElementById('mod_email')?.value.trim();
+        const canal = document.getElementById('mod_canal')?.value;
+        const dias = parseInt(document.getElementById('mod_dias')?.value) || 0;
+        const motivo = document.getElementById('mod_motivo')?.value.trim() || 'Comportamento inadequado';
+        
+        if (!email) { alert('Digite o email do utilizador'); return; }
+        
+        const res = await fetch('/api/admin/banir_usuario', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ email, canal, dias, motivo })
+        });
+        
+        const data = await res.json();
+        alert(data.mensagem);
+        if (data.success) {
+            document.getElementById('modal_moderacao')?.remove();
+        }
+    }
+
+    // ==================== INTERFACE ====================
+    function toggleSecao(secao) {
+        const content = document.getElementById(`${secao}-content`);
+        const icon = document.getElementById(`${secao}-icon`);
+        if (content.classList.contains('hidden')) {
+            content.classList.remove('hidden');
+            icon.classList.remove('rotated');
+        } else {
+            content.classList.add('hidden');
+            icon.classList.add('rotated');
+        }
+    }
+
+    // ==================== AUTOCOMPLETAR ====================
+    let turmasList = ['12', '13', '14', '9', '10', '11'];
+    let cursosList = [
+        'IG025 - Informática de Gestão',
+        'GPSI023 - Gestão e Programação',
+        'CP022 - Cozinha',
+        'MEC021 - Mecatrónica',
+        'TUR021 - Turismo',
+        'CMRPP023 - Comunicação e Marketing'
+    ];
+    let categoriasList = ['Sandes', 'Sumo', 'Bolacha', 'Fruta', 'Salada', 'Café', 'Leite', 'Água', 'Iogurte', 'Sopa', 'Snack', 'Pão', 'Bolo', 'Refeição', 'Sobremesa', 'Outros'];
+
+    // Preencher grid de categorias
+    (function() {
+        const grid = document.getElementById('categorias_grid');
+        if (!grid) return;
+        categoriasList.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = cat;
+            btn.style.cssText = 'padding:6px 12px;border-radius:20px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--texto);cursor:pointer;font-size:0.8rem;transition:all 0.15s;';
+            btn.onmouseover = () => btn.style.background = 'var(--link-hover)';
+            btn.onmouseout = () => btn.style.background = 'var(--input-bg)';
+            btn.onclick = () => {
+                document.getElementById('categoria_input').value = cat;
+                toggleCategorias(false);
+            };
+            grid.appendChild(btn);
+        });
+    })();
+
+    let categoriasAberto = false;
+    function toggleCategorias(forcar) {
+        const grid = document.getElementById('categorias_grid');
+        const btn = document.getElementById('btn_mostrar_categorias');
+        if (!grid) return;
+        categoriasAberto = forcar !== undefined ? forcar : !categoriasAberto;
+        grid.style.display = categoriasAberto ? 'flex' : 'none';
+        btn.textContent = categoriasAberto ? '▲' : '▼';
+    }
+
+
+    async function carregarUtilizadoresList() {
+        try {
+            const res = await fetch('/api/todos_utilizadores', { credentials: 'include' });
+            const users = await res.json();
+            todosUtilizadoresList = users.map(u => ({ email: u.email, nome: u.nome, numero: u.numero, tipo: u.tipo }));
+        } catch(e) { console.error(e); }
+    }
+
+    function setupAutocomplete(inputId, suggestionsId, getItems, onSelect) {
+        const input = document.getElementById(inputId);
+        const suggestions = document.getElementById(suggestionsId);
+        if (!input || !suggestions) return;
+        
+        input.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            suggestions.innerHTML = '';
+            if (!value) { suggestions.style.display = 'none'; return; }
+            const items = getItems(value);
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.textContent = typeof item === 'string' ? item : `${item.email} - ${item.nome} (${item.tipo})`;
+                div.onclick = () => {
+                    if (onSelect) onSelect(item);
+                    suggestions.style.display = 'none';
+                };
+                suggestions.appendChild(div);
+            });
+            suggestions.style.display = items.length > 0 ? 'block' : 'none';
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (e.target !== input) suggestions.style.display = 'none';
+        });
+    }
+
+    function getUtilizadoresSuggestions(value) {
+        return todosUtilizadoresList.filter(u => 
+            u.email.toLowerCase().includes(value) || 
+            u.nome.toLowerCase().includes(value) || 
+            (u.numero && u.numero.toLowerCase().includes(value))
+        ).slice(0, 10);
+    }
+
+    function getTurmasSuggestions(value) {
+        return turmasList.filter(t => t.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    function getCursosSuggestions(value) {
+        return cursosList.filter(c => c.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    function getCategoriasSuggestions(value) {
+        return categoriasList.filter(c => c.toLowerCase().includes(value.toLowerCase()));
+    }
+
+    setupAutocomplete('pesquisa_input', 'pesquisa_suggestions', getUtilizadoresSuggestions, (item) => {
+        document.getElementById('pesquisa_input').value = item.email;
+        pesquisarUtilizador(item.email);
+    });
+    setupAutocomplete('num_compra', 'compra_suggestions', getUtilizadoresSuggestions, (item) => {
+        document.getElementById('num_compra').value = item.email;
+    });
+    setupAutocomplete('num_carregar', 'carregar_suggestions', getUtilizadoresSuggestions, (item) => {
+        document.getElementById('num_carregar').value = item.email;
+    });
+    setupAutocomplete('nova_turma', 'turma_suggestions', getTurmasSuggestions, (item) => {
+        document.getElementById('nova_turma').value = item;
+    });
+    setupAutocomplete('novo_curso', 'curso_suggestions', getCursosSuggestions, (item) => {
+        document.getElementById('novo_curso').value = item;
+    });
+    setupAutocomplete('categoria_input', 'categoria_suggestions', getCategoriasSuggestions, (item) => {
+        document.getElementById('categoria_input').value = item;
+    });
+
+    // ==================== PESQUISAR ====================
+    async function pesquisarUtilizador(identificador) {
+        try {
+            const res = await fetch(`/api/user/${encodeURIComponent(identificador)}`, { credentials: 'include' });
+            const user = await res.json();
+            const div = document.getElementById('resultado_pesquisa');
+            if (user.success) {
+                div.style.display = 'block';
+                div.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center;">
+                        <div>
+                            <strong>${escapeHtml(user.nome)}</strong><br>
+                            Email: ${user.email}<br>
+                            Tipo: ${user.tipo}<br>
+                            Número: ${user.numero || '-'}<br>
+                            Turma: ${user.turma || '-'}<br>
+                            Saldo: <strong style="color: ${user.saldo >= 10 ? '#10b981' : (user.saldo >= 3 ? '#f59e0b' : '#ef4444')}">${user.saldo.toFixed(2)}€</strong>
+                        </div>
+                        <div>
+                            <button onclick="usarNumeroCompra('${user.email}')" class="btn" style="padding: 8px 16px;">💸 Comprar</button>
+                            <button onclick="usarNumeroCarregar('${user.email}')" class="btn btn-admin" style="padding: 8px 16px;">➕ Carregar</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                div.style.display = 'block';
+                div.innerHTML = `<p style="color:#ef4444;">❌ ${user.erro}</p>`;
+            }
+        } catch(err) { alert('Erro na pesquisa'); }
+    }
+
+    function usarNumeroCompra(email) {
+        document.getElementById('num_compra').value = email;
+        document.getElementById('valor_compra').focus();
+        document.getElementById('resultado_pesquisa').style.display = 'none';
+    }
+    
+    function usarNumeroCarregar(email) {
+        document.getElementById('num_carregar').value = email;
+        document.getElementById('valor_carregar').focus();
+        document.getElementById('resultado_pesquisa').style.display = 'none';
+    }
+
+    // ==================== COMPRAS ====================
+    async function registarCompra() {
+        const email = document.getElementById('num_compra').value.trim();
+        const valor = parseFloat(document.getElementById('valor_compra').value);
+        const categoria = document.getElementById('categoria_input').value.trim();
+        if (!email || isNaN(valor)) { alert('Preenche todos os campos'); return; }
+        const res = await fetch('/api/comprar', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ email, valor, descricao: `Compra: ${categoria}`, categoria: categoria || 'Outros' })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ Compra registada!' : '❌ ' + data.erro);
+        if (data.success) { carregarUtilizadores(); document.getElementById('num_compra').value = ''; document.getElementById('valor_compra').value = ''; }
+    }
+
+    // ==================== CARREGAR SALDO (ADMIN) ====================
+    async function carregarSaldoAdmin() {
+        const email = document.getElementById('num_carregar').value.trim();
+        const valor = parseFloat(document.getElementById('valor_carregar').value);
+        if (!email || isNaN(valor)) { alert('Preenche todos os campos'); return; }
+        const res = await fetch('/api/carregar', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ email, valor })
+        });
+        const data = await res.json();
+        if (data.success) {
+            canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#10b981', '#3b82f6'] });
+            alert(`✅ Carregado ${valor}€!`);
+        } else {
+            alert('❌ ' + data.erro);
+        }
+        if (data.success) { carregarUtilizadores(); document.getElementById('num_carregar').value = ''; document.getElementById('valor_carregar').value = ''; }
+    }
+
+    // ==================== CADASTRAR ====================
+    async function cadastrarUtilizador() {
+        const email = document.getElementById('novo_email').value.trim();
+        const nome = document.getElementById('novo_nome').value.trim();
+        const tipo = document.getElementById('novo_tipo').value;
+        const numero = document.getElementById('novo_numero').value.trim();
+        const turma = document.getElementById('nova_turma').value.trim();
+        const curso = document.getElementById('novo_curso').value.trim();
+        
+        if (!email || !nome) { alert('Email e nome são obrigatórios!'); return; }
+        
+        const res = await fetch('/api/cadastrar_utilizador', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ email, nome, tipo, numero, turma, curso })
+        });
+        const data = await res.json();
+        if (data.success) {
+            canvasConfetti({ particleCount: 80, spread: 50, origin: { y: 0.6 }, colors: ['#8b5cf6', '#ec4899'] });
+            alert('✅ ' + data.mensagem);
+        } else {
+            alert('❌ ' + data.erro);
+        }
+        if (data.success) { carregarUtilizadores(); document.getElementById('novo_email').value = ''; document.getElementById('novo_nome').value = ''; document.getElementById('novo_numero').value = ''; document.getElementById('nova_turma').value = ''; document.getElementById('novo_curso').value = ''; }
+    }
+
+    // ==================== TURMAS E CURSOS ====================
+    async function adicionarTurma() {
+        const codigo = document.getElementById('nova_turma_codigo').value.trim();
+        if (!codigo) { alert('Digite o código da turma'); return; }
+        const res = await fetch('/api/adicionar_turma', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ codigo, descricao: codigo })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ ' + data.mensagem : '❌ ' + data.erro);
+        if (data.success) { document.getElementById('nova_turma_codigo').value = ''; carregarTurmas(); }
+    }
+
+    async function adicionarCurso() {
+        const codigo = document.getElementById('novo_curso_codigo').value.trim();
+        const nome = document.getElementById('novo_curso_nome').value.trim();
+        if (!codigo || !nome) { alert('Preenche código e nome'); return; }
+        const res = await fetch('/api/adicionar_curso', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ codigo, nome })
+        });
+        const data = await res.json();
+        alert(data.success ? '✅ ' + data.mensagem : '❌ ' + data.erro);
+        if (data.success) { document.getElementById('novo_curso_codigo').value = ''; document.getElementById('novo_curso_nome').value = ''; carregarCursos(); }
+    }
+
+    // ==================== LISTAS ====================
+    async function carregarUtilizadores() {
+        try {
+            const res = await fetch('/api/todos_utilizadores', { credentials: 'include' });
+            const users = await res.json();
+            const div = document.getElementById('lista-utilizadores');
+            if (!users || users.length === 0) { div.innerHTML = '<p>Nenhum utilizador cadastrado.</p>'; return; }
+            let html = '<div class="table-wrapper"><table><thead><tr><th>Email</th><th>Nome</th><th>Tipo</th><th>Número</th><th>Saldo</th></tr></thead><tbody>';
+            users.forEach(u => {
+                const cor = u.saldo >= 10 ? '#10b981' : (u.saldo >= 3 ? '#f59e0b' : '#ef4444');
+                html += `<tr><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.nome)}</td><td>${u.tipo}</td><td>${u.numero || '-'}</td><td style="color:${cor}; font-weight:bold;">${u.saldo.toFixed(2)}€</td></tr>`;
+            });
+            html += '</tbody>\\</div>';
+            div.innerHTML = html;
+        } catch(err) { document.getElementById('lista-utilizadores').innerHTML = '<p style="color:#ef4444;">❌ Erro ao carregar utilizadores.</p>'; }
+    }
+
+    async function carregarTurmas() {
+        try {
+            const res = await fetch('/api/turmas', { credentials: 'include' });
+            const turmas = await res.json();
+            const div = document.getElementById('lista_turmas');
+            if (turmas && turmas.length) {
+                div.innerHTML = turmas.map(t => `<span class="btn" style="background:var(--btn-bg); padding:5px 12px; border-radius:20px; font-size:0.7rem;">${escapeHtml(t.codigo)}</span>`).join('');
+                turmasList = turmas.map(t => t.codigo);
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function carregarCursos() {
+        try {
+            const res = await fetch('/api/cursos', { credentials: 'include' });
+            const cursos = await res.json();
+            const div = document.getElementById('lista_cursos');
+            if (cursos && cursos.length) {
+                div.innerHTML = cursos.map(c => `<span class="btn btn-admin" style="padding:5px 12px; border-radius:20px; font-size:0.7rem;">${escapeHtml(c.nome)}</span>`).join('');
+                cursosList = cursos.map(c => c.nome);
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    // ==================== CANAIS DE CHAT ====================
+    async function carregarCanaisPermitidos() {
+        try {
+            const res = await fetch('/api/canais/permitidos', { credentials: 'include' });
+            const data = await res.json();
+            const container = document.getElementById('botoes_chat_container');
+            if (!container) return;
+            container.innerHTML = '';
+            const nomesCanais = {
+                'alunos': '💬 Alunos',
+                'professores': '👨‍🏫 Professores',
+                'funcionarios': '👥 Funcionários',
+                'informacoes': '📢 Informações',
+                'livre': '💬 Livre'
+            };
+            const canaisQuePodeEnviar = data.canais.filter(canal => data.permissoes[canal]?.pode_enviar === true);
+            canaisQuePodeEnviar.forEach(canal => {
+                const p = data.permissoes[canal];
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.style.background = p.cor;
+                btn.style.padding = '10px 15px';
+                btn.style.marginBottom = '5px';
+                btn.innerHTML = `${p.icone} ${nomesCanais[canal] || canal}`;
+                btn.title = p.descricao;
+                btn.onclick = () => abrirChat(canal);
+                container.appendChild(btn);
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    // ==================== INICIAR ====================
+    carregarUtilizadoresList();
+    carregarUtilizadores();
+    carregarTurmas();
+    carregarCursos();
+    carregarCanaisPermitidos();
+</script>
+
+{% endblock %}

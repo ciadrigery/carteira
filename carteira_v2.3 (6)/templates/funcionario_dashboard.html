@@ -1,0 +1,435 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Funcionário{% endblock %}
+{% block content %}
+
+<div style="max-width: 640px; margin: 0 auto; text-align: center;">
+
+    <div class="card" style="margin-bottom: 25px; text-align: center; position: relative; overflow: hidden;">
+        <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(26,188,156,0.1) 0%, transparent 70%); pointer-events: none;"></div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px;">
+            <h2 id="nome" style="font-size: 1.5rem;">---</h2>
+            <span style="background: linear-gradient(135deg, #1abc9c, #0e8f6f); padding: 5px 10px; border-radius: 20px; font-size: 12px;">👥 Funcionário</span>
+        </div>
+        <div id="info" style="font-size: 0.875rem; margin-bottom: 10px; opacity: 0.8;">---</div>
+        <div id="saldo" style="font-size: 48px; font-weight: bold;">--- €</div>
+        <div id="numero" style="font-size: 0.75rem; opacity: 0.6; margin-top: 10px;">---</div>
+    </div>
+
+    <div style="display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; justify-content: center;">
+        <button onclick="mostrarHistorico()" class="btn">📋 Histórico</button>
+        <button onclick="mostrarTransferencia()" class="btn btn-admin">💰 Transferir Saldo</button>
+        <button onclick="carregarComCartao()" class="btn" style="background: linear-gradient(135deg, #f59e0b, #d97706);">💳 Carregar Saldo</button>
+        <button onclick="location.href='/definicoes'" class="btn" style="background: #6b7280;">⚙️ Definições</button>
+        <button onclick="abrirChatIA()" class="btn" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">🤖 IA Assistente</button>
+    </div>
+
+    <div class="secao">
+        <div class="secao-header" onclick="toggleSecao('ranking')">
+            <h3>🏆 Ranking de Funcionários</h3>
+            <span class="toggle-icon" id="ranking-icon">▼</span>
+        </div>
+        <div class="secao-content" id="ranking-content">
+            <div id="ranking"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Botões flutuantes do chat - Funcionário -->
+<div id="botoes_chat_container" style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000;">
+    <div class="spinner" style="width: 30px; height: 30px;"></div>
+</div>
+
+<!-- Janela do chat -->
+<div id="chat_janela" style="display:none; position:fixed; bottom:100px; right:20px; width:350px; background:var(--card-bg); backdrop-filter: blur(20px); border: 1px solid var(--border-light); border-radius: 24px; box-shadow: var(--shadow-xl); z-index:1000;">
+    <div style="background: var(--btn-bg); padding: 16px; border-radius: 24px 24px 0 0; display: flex; justify-content: space-between;">
+        <span id="chat_titulo" style="font-weight: 600;">💬 Chat</span>
+        <button onclick="fecharChat()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">&times;</button>
+    </div>
+    <div id="chat_mensagens" style="height: 320px; overflow-y: auto; padding: 16px;"></div>
+    <div style="display:flex; padding: 12px; gap: 8px; border-top: 1px solid var(--border-light);">
+        <input type="text" id="chat_input" placeholder="Escreve..." style="flex:1;">
+        <button onclick="enviarMensagem()" class="btn" style="padding: 10px 16px;">Enviar</button>
+    </div>
+</div>
+
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+<style>
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--border-light);
+        border-top-color: var(--input-focus);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 20px auto;
+    }
+    .ranking-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        border-bottom: 1px solid var(--border-light);
+        transition: all 0.2s ease;
+    }
+    .ranking-item:hover {
+        background: var(--link-hover);
+        transform: translateX(4px);
+    }
+    .medal {
+        font-size: 1.5rem;
+        width: 40px;
+        text-align: center;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    .secao-header { cursor: pointer; }
+    .secao-content.hidden { display: none; }
+    .toggle-icon.rotated { transform: rotate(180deg); }
+</style>
+<script>
+    let socket = null;
+    let chatAtivo = null;
+    let iaHistorico = [];
+
+    function initSocket() {
+        if (!socket) {
+            socket = io();
+            socket.on('nova_mensagem', (msg) => {
+                if (chatAtivo === msg.canal) adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data);
+            });
+            socket.on('erro', (data) => alert(data.mensagem));
+        }
+    }
+
+    async function abrirChat(canal) {
+        initSocket();
+        chatAtivo = canal;
+        let titulo = { 
+            'funcionarios': '👥 Funcionários',
+            'informacoes': '📢 Informações',
+            'livre': '💬 Livre'
+        }[canal] || canal;
+        
+        document.getElementById('chat_titulo').innerText = titulo;
+        document.getElementById('chat_janela').style.display = 'block';
+        if (socket) socket.emit('join_canal', { canal });
+        await carregarHistoricoChat(canal);
+    }
+
+    async function carregarHistoricoChat(canal) {
+        try {
+            const res = await fetch(`/api/mensagens/${canal}`, { credentials: 'include' });
+            if (res.status === 403) {
+                alert('Sem permissão para ver este canal');
+                fecharChat();
+                return;
+            }
+            const msgs = await res.json();
+            const container = document.getElementById('chat_mensagens');
+            container.innerHTML = '';
+            msgs.forEach(msg => adicionarMensagemChat(msg.autor_nome, msg.autor_tipo, msg.texto, msg.data));
+        } catch(e) { console.error(e); }
+    }
+
+    function adicionarMensagemChat(nome, tipo, texto, data) {
+        const container = document.getElementById('chat_mensagens');
+        const hora = new Date(data).toLocaleTimeString();
+        
+        let avatar = '';
+        let avatarClass = '';
+        let bubbleClass = '';
+        
+        if (tipo === 'admin') {
+            avatar = '🛡️';
+            avatarClass = 'admin';
+            bubbleClass = 'admin';
+        } else if (tipo === 'professor') {
+            avatar = '👨‍🏫';
+            avatarClass = 'professor';
+            bubbleClass = 'professor';
+        } else if (tipo === 'diretor') {
+            avatar = '🎓';
+            avatarClass = 'diretor';
+            bubbleClass = 'admin';
+        } else if (tipo === 'funcionario') {
+            avatar = '👥';
+            avatarClass = 'funcionario';
+            bubbleClass = 'funcionario';
+        } else {
+            avatar = '👨‍🎓';
+            avatarClass = 'aluno';
+            bubbleClass = 'aluno';
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'chat-message';
+        div.innerHTML = `
+            <div class="chat-avatar ${avatarClass}">${avatar}</div>
+            <div class="chat-bubble ${bubbleClass}">
+                <strong>${escapeHtml(nome)}</strong>
+                <div class="texto">${escapeHtml(texto)}</div>
+                <div class="hora">${hora}</div>
+            </div>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function enviarMensagem() {
+        const input = document.getElementById('chat_input');
+        const texto = input.value.trim();
+        if (texto && chatAtivo && socket) {
+            socket.emit('chat_message', { canal: chatAtivo, texto });
+            input.value = '';
+        }
+    }
+
+    function fecharChat() {
+        document.getElementById('chat_janela').style.display = 'none';
+        chatAtivo = null;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // ==================== DADOS DO FUNCIONÁRIO ====================
+    async function carregarDados() {
+        try {
+            const res = await fetch('/api/meus_dados', { credentials: 'include' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('nome').innerText = data.nome;
+                document.getElementById('info').innerHTML = `📧 ${data.email}`;
+                document.getElementById('saldo').innerHTML = data.saldo.toFixed(2) + ' €';
+                document.getElementById('numero').innerHTML = `Número: ${data.numero || 'Não atribuído'}`;
+            } else {
+                window.location.href = '/login';
+            }
+        } catch(e) {
+            window.location.href = '/login';
+        }
+    }
+
+    // ==================== HISTÓRICO ====================
+    async function mostrarHistorico() {
+        try {
+            const res = await fetch('/api/historico', { credentials: 'include' });
+            const hist = await res.json();
+            let html = '<div class="secao"><h3>📋 Histórico de Transações</h3>';
+            if (!hist.length) html += '<p>Sem transações registadas</p>';
+            else html += hist.map(t => `<div style="padding: 12px 0; border-bottom: 1px solid var(--border-light);"><strong>${escapeHtml(t.descricao)}</strong> - ${t.valor}€<br><small>${new Date(t.data).toLocaleDateString()}</small></div>`).join('');
+            html += '<button onclick="fecharHistorico()" class="btn" style="margin-top: 16px; width:100%;">Fechar</button></div>';
+            document.getElementById('historico_section').innerHTML = html;
+            document.getElementById('historico_section').style.display = 'flex';
+        } catch(e) { alert('Erro ao carregar histórico'); }
+    }
+
+    function fecharHistorico() { document.getElementById('historico_section').style.display = 'none'; }
+
+    // ==================== RANKING ====================
+    async function carregarRanking() {
+        try {
+            const res = await fetch('/api/ranking/funcionario', { credentials: 'include' });
+            const ranking = await res.json();
+            let html = '';
+            ranking.slice(0, 10).forEach((r, i) => {
+                let medal = '';
+                let medalClass = '';
+                if (i === 0) { medal = '🥇'; medalClass = 'ranking-1'; }
+                else if (i === 1) { medal = '🥈'; medalClass = 'ranking-2'; }
+                else if (i === 2) { medal = '🥉'; medalClass = 'ranking-3'; }
+                else { medal = '📌'; medalClass = ''; }
+                
+                html += `
+                    <div class="ranking-item">
+                        <div class="medal ${medalClass}">${medal}</div>
+                        <div><strong>${i+1}º</strong> ${escapeHtml(r.nome)}</div>
+                        <div style="font-weight: 600;">${r.saldo}€</div>
+                    </div>
+                `;
+            });
+            document.getElementById('ranking').innerHTML = html || '<p style="text-align:center; padding:20px;">Sem dados de ranking</p>';
+        } catch(e) { console.error(e); }
+    }
+
+    // ==================== TRANSFERÊNCIA ====================
+    function mostrarTransferencia() { document.getElementById('transferencia_section').style.display = 'flex'; }
+    function fecharTransferencia() { document.getElementById('transferencia_section').style.display = 'none'; }
+
+    async function transferir() {
+        const destino = document.getElementById('transferir_destino').value.trim();
+        const valor = document.getElementById('transferir_valor').value;
+        if (!destino || !valor || parseFloat(valor) <= 0) { alert('Preenche todos os campos'); return; }
+        if (!confirm(`Transferir ${valor}€ para ${destino}?`)) return;
+        try {
+            const res = await fetch('/api/transferir', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+                body: JSON.stringify({ destino, valor: parseFloat(valor) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#1abc9c', '#0e8f6f'] });
+                alert(`✅ ${data.mensagem}`);
+                fecharTransferencia();
+                await carregarDados();
+                document.getElementById('transferir_destino').value = '';
+                document.getElementById('transferir_valor').value = '';
+            } else { alert(`❌ ${data.erro}`); }
+        } catch (error) { alert('Erro na transferência'); }
+    }
+
+    // ==================== CARREGAR SALDO ====================
+    async function carregarComCartao() {
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;justify-content:center;align-items:center;z-index:10001;';
+        modal.innerHTML = `
+            <div style="background:var(--card-bg); border-radius:28px; padding:32px; width:90%; max-width:400px; box-shadow:var(--shadow-xl);">
+                <h3>💳 Carregar Saldo</h3>
+                <select id="valor_carregamento" style="width:100%; margin:15px 0; padding:10px;">
+                    <option value="5">5€</option><option value="10">10€</option>
+                    <option value="20">20€</option><option value="50">50€</option>
+                </select>
+                <button id="confirmar_pagamento" class="btn" style="width:100%;">Confirmar Pagamento</button>
+                <p style="font-size:10px; text-align:center; margin-top:15px; opacity:0.6;">🔒 Modo Demo</p>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#confirmar_pagamento').onclick = async () => {
+            const valor = parseInt(modal.querySelector('#valor_carregamento').value);
+            modal.innerHTML = '<div style="text-align:center;padding:40px;"><div class="spinner"></div><p>A processar...</p></div>';
+            try {
+                await new Promise(r => setTimeout(r, 1500));
+                const res = await fetch('/api/carregar', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+                    body: JSON.stringify({ valor: valor, demo_token: 'demo_mode_active' })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    canvasConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#1abc9c', '#10b981'] });
+                    modal.innerHTML = `<div style="text-align:center;padding:40px;"><div style="font-size:48px;">✅</div><h3>Pagamento Confirmado!</h3><p>Foram creditados ${valor}€.</p><button onclick="this.closest('div').parentElement.remove(); carregarDados();" class="btn" style="margin-top:16px;">Fechar</button></div>`;
+                } else {
+                    modal.innerHTML = `<div style="text-align:center;padding:40px;"><div style="font-size:48px;">❌</div><h3>Erro</h3><p>${escapeHtml(data.erro)}</p><button onclick="this.closest('div').parentElement.remove()" class="btn">Fechar</button></div>`;
+                }
+            } catch (err) { modal.remove(); alert('Erro de comunicação'); }
+        };
+    }
+
+    // ==================== IA ====================
+    function abrirChatIA() {
+        if (document.getElementById('chat_ia_modal')) { document.getElementById('chat_ia_modal').style.display = 'flex'; return; }
+        const modal = document.createElement('div');
+        modal.id = 'chat_ia_modal';
+        modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;justify-content:center;align-items:center;z-index:10001;';
+        modal.innerHTML = `
+            <div style="background:var(--card-bg); border-radius:28px; width:480px; max-width:90%; height:600px; display:flex; flex-direction:column; box-shadow:var(--shadow-xl);">
+                <div style="background:var(--btn-bg); padding:16px; border-radius:28px 28px 0 0; display:flex; justify-content:space-between;">
+                    <span>🤖 IA Assistente - Funcionário</span>
+                    <button onclick="fecharChatIA()" style="background:none;border:none;color:white;font-size:24px;">&times;</button>
+                </div>
+                <div id="ia_mensagens" style="flex:1; overflow-y:auto; padding:20px;"></div>
+                <div style="display:flex; padding:12px; gap:8px; border-top:1px solid var(--border-light);">
+                    <input type="text" id="ia_input" placeholder="Escreve a tua pergunta..." style="flex:1;">
+                    <button onclick="enviarParaIA()" class="btn" style="padding:10px 16px;">Enviar</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const container = document.getElementById('ia_mensagens');
+        if (iaHistorico.length > 0) { container.innerHTML = iaHistorico.join(''); }
+        else { const welcome = `<div class="chat-message"><div class="chat-avatar admin">🤖</div><div class="chat-bubble admin"><strong>IA Assistente</strong><div class="texto">Olá Funcionário! 🌟 Como posso ajudar hoje?<br><br>• Consultar saldo<br>• Transferências<br>• Histórico de transações<br>• Informações do sistema</div></div></div>`; container.innerHTML = welcome; iaHistorico.push(welcome); }
+        document.getElementById('ia_input')?.focus();
+    }
+
+    function fecharChatIA() { const modal = document.getElementById('chat_ia_modal'); if (modal) { const c = document.getElementById('ia_mensagens'); if (c) iaHistorico = [c.innerHTML]; modal.remove(); } }
+
+    async function enviarParaIA() {
+        const input = document.getElementById('ia_input');
+        const texto = input?.value.trim();
+        if (!texto) return;
+        const container = document.getElementById('ia_mensagens');
+        const userMsg = `<div class="chat-message"><div class="chat-avatar funcionario">👥</div><div class="chat-bubble funcionario"><strong>Você</strong><div class="texto">${escapeHtml(texto)}</div></div></div>`;
+        container.innerHTML += userMsg;
+        iaHistorico.push(userMsg);
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+        const typingMsg = `<div class="chat-message" id="typing_indicator"><div class="chat-avatar admin">🤖</div><div class="chat-bubble admin"><strong>IA Assistente</strong><div class="typing-indicator"><span></span><span></span><span></span></div></div></div>`;
+        container.innerHTML += typingMsg;
+        iaHistorico.push(typingMsg);
+        container.scrollTop = container.scrollHeight;
+        try {
+            const res = await fetch('/api/ia/perguntar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ pergunta: texto }) });
+            const data = await res.json();
+            document.getElementById('typing_indicator')?.remove();
+            iaHistorico = iaHistorico.filter(m => !m.includes('typing_indicator'));
+            const iaMsg = `<div class="chat-message"><div class="chat-avatar admin">🤖</div><div class="chat-bubble admin"><strong>IA Assistente</strong><div class="texto">${escapeHtml(data.resposta)}</div></div></div>`;
+            container.innerHTML += iaMsg;
+            iaHistorico.push(iaMsg);
+            container.scrollTop = container.scrollHeight;
+        } catch (err) {
+            document.getElementById('typing_indicator')?.remove();
+            iaHistorico = iaHistorico.filter(m => !m.includes('typing_indicator'));
+            container.innerHTML += `<div class="chat-message"><div class="chat-avatar admin">🤖</div><div class="chat-bubble admin"><strong>IA Assistente</strong><div class="texto">❌ Erro de comunicação. Tenta novamente.</div></div></div>`;
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    // ==================== CANAIS DE CHAT ====================
+    async function carregarCanaisPermitidos() {
+        try {
+            const res = await fetch('/api/canais/permitidos', { credentials: 'include' });
+            const data = await res.json();
+            const container = document.getElementById('botoes_chat_container');
+            if (!container) return;
+            container.innerHTML = '';
+            const nomesCanais = { 'funcionarios': '👥 Funcionários', 'informacoes': '📢 Informações', 'livre': '💬 Livre' };
+            const canaisQuePodeEnviar = data.canais.filter(canal => data.permissoes[canal]?.pode_enviar === true);
+            canaisQuePodeEnviar.forEach(canal => {
+                const p = data.permissoes[canal];
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.style.background = p.cor;
+                btn.style.padding = '10px 15px';
+                btn.style.marginBottom = '5px';
+                btn.innerHTML = `${p.icone} ${nomesCanais[canal] || canal}`;
+                btn.onclick = () => abrirChat(canal);
+                container.appendChild(btn);
+            });
+        } catch(e) { console.error(e); }
+    }
+
+    function toggleSecao(secao) {
+        const content = document.getElementById(`${secao}-content`);
+        const icon = document.getElementById(`${secao}-icon`);
+        if (content.classList.contains('hidden')) {
+            content.classList.remove('hidden');
+            icon.classList.remove('rotated');
+        } else {
+            content.classList.add('hidden');
+            icon.classList.add('rotated');
+        }
+    }
+
+    carregarDados();
+    carregarRanking();
+    carregarCanaisPermitidos();
+</script>
+
+<div id="historico_section" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; width:90%; max-width:480px;"></div>
+<div id="transferencia_section" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; width:90%; max-width:400px;">
+    <div class="secao">
+        <h3>💰 Transferir Saldo</h3>
+        <p style="font-size: 12px; opacity: 0.7;">Digite o email ou número do destinatário</p>
+        <input type="text" id="transferir_destino" placeholder="Email ou número" style="width:100%; padding:10px; margin:10px 0;">
+        <input type="number" id="transferir_valor" placeholder="Valor (€)" step="0.01" style="width:100%; padding:10px; margin:10px 0;">
+        <button onclick="transferir()" class="btn" style="width:100%;">Transferir</button>
+        <button onclick="fecharTransferencia()" class="btn" style="width:100%; margin-top:10px; background:#6b7280;">Fechar</button>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}NEON RECUPERAR SENHA{% endblock %}
+{% block content %}
+
+<div style="max-width: 440px; margin: 60px auto;">
+    <div class="card" style="padding: 32px; text-align: center; margin-bottom: 24px;">
+        <div style="font-size: 48px; margin-bottom: 12px;">🔐</div>
+        <h2 style="font-size: 1.75rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; color: transparent;">RECUPERAR SENHA</h2>
+        <p style="opacity: 0.7; margin-top: 8px;">⚡ DIGITE O SEU EMAIL OU NÚMERO DE ALUNO ⚡</p>
+    </div>
+
+    <div class="secao" style="padding: 32px;">
+        <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="margin-bottom: 24px;">
+                <label style="display: block; font-size: 0.7rem; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neon-cyan);">⚡ EMAIL OU NÚMERO ⚡</label>
+                <input type="text" name="identificador" placeholder="exemplo@email.com ou a4733" required style="width: 100%;">
+            </div>
+            <button type="submit" class="btn" style="width: 100%;">📧 RECUPERAR SENHA</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <a href="{{ url_for('login') }}" style="color: var(--neon-cyan); text-decoration: none; font-size: 0.875rem;">← VOLTAR AO LOGIN</a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,15 @@
+2026-06-10 09:18:59,618 - WARNING - Conta demo criada: admin@epc.pt / senha temporária: 750a566e (DEVE SER ALTERADA)
+2026-06-10 09:19:01,013 - WARNING - Conta demo criada: diretor@epc.pt / senha temporária: 08990a6b (DEVE SER ALTERADA)
+2026-06-10 09:19:01,859 - WARNING - Conta demo criada: professor@epc.pt / senha temporária: 0711d2a6 (DEVE SER ALTERADA)
+2026-06-10 09:19:02,702 - WARNING - Conta demo criada: funcionario@epc.pt / senha temporária: 6b9fb012 (DEVE SER ALTERADA)
+2026-06-10 09:19:03,545 - WARNING - Conta demo criada: a4733@aluno.epc.pt / senha temporária: 87261181 (DEVE SER ALTERADA)
+2026-06-10 09:19:03,658 - INFO - Base de dados inicializada com sucesso!
+2026-06-10 09:19:33,845 - INFO - The CSRF session token is missing.
+2026-06-10 09:19:33,862 - INFO - 127.0.0.1 - - [2026-06-10 09:19:33] "POST /login?next=%2Faluno HTTP/1.1" 400 741 0.029243
+2026-06-10 09:20:17,681 - INFO - 127.0.0.1 - - [2026-06-10 09:20:17] "GET / HTTP/1.1" 200 45765 0.332670
+2026-06-10 09:20:28,017 - INFO - 127.0.0.1 - - [2026-06-10 09:20:28] "GET /aluno HTTP/1.1" 302 1171 0.029788
+2026-06-10 09:20:28,230 - INFO - 127.0.0.1 - - [2026-06-10 09:20:28] "GET /login?next=%2Faluno HTTP/1.1" 200 45155 0.156662
+2026-06-10 09:20:50,035 - WARNING - Falha de login: a4733
+2026-06-10 09:20:50,176 - INFO - 127.0.0.1 - - [2026-06-10 09:20:50] "POST /login?next=%2Faluno HTTP/1.1" 200 816 1.832157
+2026-06-10 09:20:52,205 - WARNING - Falha de login: a4733
+2026-06-10 09:20:52,238 - INFO - 127.0.0.1 - - [2026-06-10 09:20:52] "POST /login?next=%2Faluno HTTP/1.1" 200 45149 2.042864
